@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://iliasrais.vercel.app/sitemap.xml
+Sitemap: https://www.iliasrais.com/sitemap.xml

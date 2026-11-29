@@ -1,0 +1,15 @@
+# Ilias Rais
+
+> Ilias Rais is a software engineer and Erasmus Mundus CYBERUS cybersecurity master's student (University of South Brittany and University of Luxembourg), specialising in ICS/OT security, penetration testing and secure web engineering. Based in France / Luxembourg, open to a 6-month internship from February 2027.
+
+## Pages
+
+- [Portfolio (English)](https://www.iliasrais.com/): background, expertise, ICS/OT research, experience, projects, credentials, education, FAQ and contact
+- [Portfolio (Français)](https://www.iliasrais.com/fr/): the same content in French
+- [Resume (PDF, English)](https://www.iliasrais.com/assets/Ilias_Rais_CV.pdf)
+- [CV (PDF, français)](https://www.iliasrais.com/assets/Ilias_Rais_CV_FR.pdf)
+
+## Profiles
+
+- [LinkedIn](https://www.linkedin.com/in/ilias-rais/)
+- [GitHub](https://github.com/artfull-boy)
