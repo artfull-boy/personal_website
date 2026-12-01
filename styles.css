@@ -977,5 +977,4 @@ html[data-theme="light"] .cert:hover { background: var(--bg-3); }
 .nav__cv:hover .dl-icon { transform: translateY(2px); }
 @media (max-width: 700px) {
   .nav__cv { padding: 8px 12px; font-size: 13px; }
-  .hero__cta-research { display: none; }
 }
