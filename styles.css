@@ -969,3 +969,13 @@ html[data-theme="light"] .cert:hover { background: var(--bg-3); }
 
 /* visually hidden, still read by screen readers and search engines */
 .sr-only { position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; margin: -1px !important; overflow: hidden !important; clip: rect(0 0 0 0) !important; clip-path: inset(50%) !important; white-space: nowrap !important; border: 0 !important; }
+
+/* ---------- CV download buttons ---------- */
+.btn:hover .btn__arrow--down { transform: translateY(3px); }
+.nav__cv { gap: 7px; padding-inline: 14px 16px; }
+.nav__cv .dl-icon { width: 15px; height: 15px; flex: none; transition: transform 0.6s var(--ease); }
+.nav__cv:hover .dl-icon { transform: translateY(2px); }
+@media (max-width: 700px) {
+  .nav__cv { padding: 8px 12px; font-size: 13px; }
+  .hero__cta-research { display: none; }
+}
