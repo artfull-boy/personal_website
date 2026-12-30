@@ -563,7 +563,47 @@ a { color: inherit; text-decoration: none; transition: color 0.45s var(--ease-so
 .waffle figcaption { margin-top: 14px; font-size: 12px; line-height: 1.5; color: #a9b2bf; }
 .waffle b { display: inline-block; color: var(--alert); font-size: 15px; }
 .waffle--safe b { color: var(--ok); }
-.proj__visual--shot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+.proj__visual--shot > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+/* the thumbnail that is made inside the card (script.js) */
+.proj__visual--shot.is-live > * { transform-origin: 49.1% var(--cut-y, 33%); }
+.cut { --px: 0; --py: 0; position: absolute; inset: 0; pointer-events: none; }
+.cut img { display: block; max-width: none; }
+.cut__dark { position: absolute; inset: -4%; opacity: 0; background: radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.07) 1px, transparent 1.4px) 0 0 / 16px 16px, #0f1112; }
+.cut__side { position: absolute; left: 83.83%; width: 15.17%; opacity: 0; border-radius: 3px 3px 0 0; }
+.cut__cell { position: absolute; left: 39.442%; width: 19.333%; aspect-ratio: 16 / 9; opacity: 0; container-type: inline-size; }
+.cut__cell img { width: 100%; height: 100%; border-radius: 2.6cqw; }
+.cut__list { position: absolute; top: 50%; translate: 0 -50%; display: grid; gap: 6%; opacity: 0; }
+.cut__list b { position: relative; aspect-ratio: 16 / 10; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 5px; background: #1b1d1f; }
+.cut__list img { position: absolute; inset: 14%; width: 72%; height: 72%; object-fit: contain; }
+.cut__list b:nth-child(4) img { inset: 8% 0 0; width: 100%; height: 92%; }
+.cut__list b:nth-child(5) img { inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cut__list img + img { opacity: 0; }
+.cut__thumb { position: absolute; aspect-ratio: 16 / 9; opacity: 0; transform-origin: 0 0; container-type: inline-size; }
+.cut__pic { position: absolute; inset: 0; overflow: hidden; outline: 1px solid transparent; border-radius: 2.6cqw; background: #121315; transform: perspective(900px) rotateX(calc(var(--py) * -3deg)) rotateY(calc(var(--px) * 4deg)); transition: transform 0.5s var(--ease); }
+.cut__pic > * { position: absolute; }
+.cut__pic > img, .cut__grab { translate: calc(var(--px) * var(--deep, 0) * 1cqw) calc(var(--py) * var(--deep, 0) * 1cqw); transition: translate 0.5s var(--ease); }
+.cut__wall { inset: 0; background: radial-gradient(90% 120% at 62% 18%, #d3d5d8, #a3a8ae 55%, #777d85); }
+.cut__place { --deep: -0.9; left: -1%; top: -1%; width: 102%; height: 102%; object-fit: cover; }
+.cut__man { --deep: 0.9; left: 52.917%; top: 6.296%; width: 48.1%; z-index: 2; transform-origin: 60% 100%; }
+.cut__shade { inset: 58% 0 0; z-index: 3; background: linear-gradient(transparent, rgba(0, 0, 0, 0.92)); }
+.cut__pic > svg { inset: 0; width: 100%; height: 100%; z-index: 3; fill: none; stroke: #c1fa65; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+.cut__pic > svg path { opacity: 0; stroke-dasharray: 1; }
+.cut__pic > svg path + path { stroke: #fff; stroke-width: 11; stroke-dasharray: 0.03 2; }
+.cut__a, .cut__b, .cut__grab, .cut__part { z-index: 4; }
+.cut__a { --deep: 1.6; left: 5.417%; top: 14.63%; width: 45.729%; }
+.cut__b { --deep: 1.6; left: 5.417%; top: 32.037%; width: 45.729%; transform-origin: 70% 60%; }
+.cut__a--2 { left: 1.979%; top: 14.444%; width: 49.271%; opacity: 0; }
+.cut__b--2 { left: 1.979%; top: 28.148%; width: 49.271%; opacity: 0; }
+.cut__grab { --deep: 2.4; left: 2.292%; top: 16.296%; width: 9.062%; aspect-ratio: 87 / 88; }
+.cut__grab img { width: 100%; }
+.cut__grab i { position: absolute; inset: -8%; opacity: 0; border: 2px solid #c1fa65; border-radius: 2px; }
+.cut__grab i::before, .cut__grab i::after { content: ""; position: absolute; left: -5px; right: -5px; height: 8px; background: linear-gradient(#fff, #fff) 0 0 / 8px 8px no-repeat, linear-gradient(#fff, #fff) 100% 0 / 8px 8px no-repeat; }
+.cut__grab i::before { top: -5px; }
+.cut__grab i::after { bottom: -5px; }
+.cut__grab svg { position: absolute; left: 55%; top: 55%; width: 5.4cqw; min-width: 16px; opacity: 0; fill: #fff; stroke: #111; stroke-width: 1.4; stroke-linejoin: round; }
+.cut__guide { left: 0; right: 0; top: 24.4%; height: 1px; opacity: 0; z-index: 4; background: #c1fa65; }
+.cut__part { --deep: 0.6; left: 86.458%; top: 4.63%; width: 12.083%; }
+.cut em { position: absolute; right: 1%; bottom: 2.3%; z-index: 5; padding: 0 1.4cqw; border-radius: 1.3cqw; background: rgba(0, 0, 0, 0.8); color: #fff; font: 600 4.3cqw/1.45 var(--sans, Inter, sans-serif); letter-spacing: 0; }
 .proj__links { display: flex; flex-wrap: wrap; gap: 8px 24px; padding-top: 18px; }
 .proj__links a { color: var(--ice); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
 .proj__links a:hover { color: var(--text); }

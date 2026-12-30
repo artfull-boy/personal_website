@@ -1590,6 +1590,253 @@
     });
   });
 
+  /* =========================================================
+     Framecut card: the thumbnail is made in front of you.
+     It comes out of the page where it sits among other videos, the person is cut
+     out of a plain photo, a place, words, an emoji and a badge are laid on top, and
+     it goes back between the others. Then the same video gets a second version.
+     The layers are real ones, saved from Framecut, and part a little under the pointer.
+     ========================================================= */
+  if (!reduced && !(navigator.connection && navigator.connection.saveData)) later(() => {
+    const box = $(".proj__visual--shot"), shot = box && $("img", box);
+    if (!shot || !shot.animate) return;
+    const dir = new URL("framecut/", shot.src).href; // absolute, the language switch changes the address
+    const OUT = "cubic-bezier(0.22, 1, 0.36, 1)", SWING = "cubic-bezier(0.7, 0, 0.2, 1)", POP = "cubic-bezier(0.34, 1.5, 0.64, 1)";
+    const CELL = { x: 473.3, y: 130.5, w: 232, h: 130.5 }; // where the thumbnail sits in the 1200 px picture
+    const OUTLINE = "M526 537Q527 521 532 504Q536 487 544 470Q553 452 556 448Q558 445 564 440Q570 434 576 430Q582 426 588 423Q595 420 601 414Q607 407 612 404Q617 402 620 400Q622 397 639 392Q656 386 667 372Q678 358 676 348Q675 339 674 337Q672 335 663 332Q654 328 644 326Q634 324 618 316Q603 309 594 304Q586 298 574 286Q562 275 558 274Q555 272 552 266Q549 260 546 241Q543 222 543 210Q543 199 544 191Q546 183 548 180Q549 177 552 174Q554 172 554 169Q555 166 561 155Q567 144 570 140Q574 135 588 122Q601 110 607 106Q613 102 621 99Q629 96 634 93Q639 90 660 84Q680 77 685 74Q690 70 691 67Q692 64 696 61Q699 58 713 52Q727 45 737 45Q747 45 756 48Q766 50 770 52Q773 54 783 65Q793 76 809 82Q825 88 840 97Q855 106 860 111Q864 116 868 118Q871 120 878 128Q885 136 891 148Q897 160 902 173Q906 186 908 197Q909 208 908 220Q907 231 904 242Q901 254 896 262Q892 271 888 278Q883 284 872 294Q860 305 850 311Q839 317 826 322Q813 327 812 328Q811 329 811 332Q811 334 814 338Q816 342 824 350Q832 359 839 362Q846 364 854 364Q863 364 870 366Q878 369 882 369Q885 369 889 368Q893 366 896 364Q900 361 911 361Q922 361 929 364Q936 367 940 370Q944 374 950 376L956 378";
+    const REST = 5200;
+    let cut, el, big, version = 0, open = false, onScreen = false, resting = null;
+
+    const make = () => {
+      cut = document.createElement("div");
+      cut.className = "cut";
+      cut.setAttribute("aria-hidden", "true");
+      const pic = (name, cls) => `<img class="${cls}" src="${dir}${name}.webp" alt="" decoding="async" draggable="false" />`;
+      const late = (name, cls) => `<img class="${cls}" data-src="${dir}${name}.webp" alt="" decoding="async" draggable="false" />`;
+      cut.innerHTML = `
+        ${late("version-2", "cut__side")}
+        <div class="cut__cell">${late("version-2", "")}<em>12:47</em></div>
+        <i class="cut__dark"></i>
+        <div class="cut__list">
+          <b>${pic("part", "")}</b><b>${pic("emoji", "")}</b><b>${pic("words-1b", "")}${late("words-2b", "")}</b><b>${pic("man", "")}</b><b>${pic("place-1", "")}${late("place-2", "")}</b>
+        </div>
+        <div class="cut__thumb"><div class="cut__pic">
+          <i class="cut__wall"></i>
+          ${pic("place-1", "cut__place")}${late("place-2", "cut__place")}
+          ${pic("man", "cut__man")}
+          <i class="cut__shade"></i>
+          <svg viewBox="0 0 960 540"><path pathLength="1" d="${OUTLINE}" /><path pathLength="1" d="${OUTLINE}" /></svg>
+          ${pic("words-1a", "cut__a")}${pic("words-1b", "cut__b")}${late("words-2a", "cut__a cut__a--2")}${late("words-2b", "cut__b cut__b--2")}
+          <i class="cut__guide"></i>
+          <div class="cut__grab">${pic("emoji", "")}<i></i><svg viewBox="0 0 24 24"><path d="M4 2l15 11.2-6.9.9 4 7.4-3 1.5-3.9-7.5L4 20.6z" /></svg></div>
+          ${pic("part", "cut__part")}
+          <em>12:47</em>
+        </div></div>`;
+      box.append(cut);
+      const all = (s) => $$(s, cut);
+      const [line, spark] = all(".cut__pic > svg path");
+      el = {
+        dark: $(".cut__dark", cut), side: $(".cut__side", cut), list: $(".cut__list", cut), cell: $(".cut__cell", cut), tiles: all(".cut__list b"), swaps: all(".cut__list img + img"),
+        thumb: $(".cut__thumb", cut), pic: $(".cut__pic", cut), wall: $(".cut__wall", cut), places: all(".cut__place"), man: $(".cut__man", cut), shade: $(".cut__shade", cut),
+        line, spark, a: all(".cut__a"), b: all(".cut__b"), guide: $(".cut__guide", cut), grab: $(".cut__grab", cut), frame: $(".cut__grab i", cut), hand: $(".cut__grab svg", cut),
+        part: $(".cut__part", cut), time: $(".cut__pic > em", cut),
+      };
+    };
+
+    // where the thumbnail is: large in the middle, or small in its place on the page
+    const at = (big_) => {
+      if (big_) return "translate(0px, 0px) scale(1)";
+      const s = box.clientWidth / 1200;
+      return `translate(${(CELL.x * s - big.x).toFixed(2)}px, ${(CELL.y * s - big.y).toFixed(2)}px) scale(${((CELL.w * s) / big.w).toFixed(4)})`;
+    };
+    const size = () => {
+      const W = box.clientWidth, H = box.clientHeight, list = W * 0.078, gap = W * 0.022;
+      const w = Math.min(H * 0.84 * (16 / 9), W * 0.94 - list - gap);
+      big = { w, x: (W - w - list - gap) / 2, y: (H - (w * 9) / 16) / 2 };
+      Object.assign(el.thumb.style, { width: `${w}px`, left: `${big.x}px`, top: `${big.y}px`, transform: at(open) });
+      Object.assign(el.list.style, { width: `${list}px`, left: `${big.x + w + gap}px` });
+      put(el.side, { top: `${(87 * W) / 1200}px` });
+      put(el.cell, { top: `${(CELL.y * W) / 1200}px` });
+      box.style.setProperty("--cut-y", `${((CELL.y + CELL.h / 2) * W) / 1200}px`);
+    };
+
+    // every move ends in plain styles, and all of them stop while the card is off the screen
+    const live = new Set();
+    const move = (node, frames, ms, wait = 0, easing = OUT) => {
+      const last = frames[frames.length - 1];
+      for (const k in last) if (k !== "offset" && k !== "easing") node.style[k] = last[k];
+      const a = node.animate(frames, { duration: ms, delay: wait, easing, fill: "backwards" });
+      live.add(a);
+      if (!onScreen) a.pause();
+      return a.finished.then(() => live.delete(a), () => live.delete(a));
+    };
+    const pause = (ms) => move(el.dark, [{}, {}], ms);
+    const fade = (node, from, to, ms, wait) => move(node, [{ opacity: from }, { opacity: to }], ms, wait, "ease");
+    const put = (node, style) => Object.assign(node.style, style);
+    const lay = (i, on, wait = 0) => {
+      const [b, img] = [el.tiles[i], $("img", el.tiles[i])];
+      if (!on) return move(b, [{ opacity: 1 }, { opacity: 0.3 }], 260, wait), fade(img, 1, 0, 260, wait);
+      fade(img, 0, 1, 260, wait);
+      return move(b, [{ opacity: 0.3, transform: "scale(1)", borderColor: "#c1fa65" }, { opacity: 1, transform: "scale(1.16)", borderColor: "#c1fa65", offset: 0.35 }, { opacity: 1, transform: "scale(1)", borderColor: "rgba(255, 255, 255, 0.16)" }], 900, wait);
+    };
+    const touch = (i, wait) => move(el.tiles[i], [{ transform: "scale(1)", borderColor: "#c1fa65" }, { transform: "scale(1.16)", borderColor: "#c1fa65", offset: 0.35 }, { transform: "scale(1)", borderColor: "rgba(255, 255, 255, 0.16)" }], 900, wait);
+    const [PART, EMOJI, WORDS, PLACE] = [0, 1, 2, 4]; // the tile of the person, 3, never leaves
+
+    // small, it is a finished picture: many layers drawn that small would look soft
+    const zoom = async (inward) => {
+      if (inward) { fade(el.thumb, 0, 1, 160); await pause(160); }
+      const from = at(open), to = at(inward), k = inward ? 0 : 1;
+      open = inward;
+      if (!inward) lean(0, 0);
+      const ms = inward ? 1000 : 1200;
+      fade(el.dark, k, 1 - k, ms * 0.7, inward ? 0 : ms * 0.25);
+      fade(el.time, 1 - k, k, 300, inward ? 0 : ms * 0.8);
+      if (inward) move(el.list, [{ opacity: 0, transform: "translate(24px, 0)" }, { opacity: 1, transform: "translate(0px, 0)" }], 700, ms * 0.55);
+      else fade(el.list, 1, 0, 300);
+      const near = { scale: "1.5" }, far = { scale: "1" };
+      move(shot, inward ? [far, near] : [near, far], ms, 0, SWING);
+      if (!inward) put(el.cell, { opacity: version });
+      await move(el.thumb, [{ transform: from }, { transform: to }], ms, 0, SWING);
+      if (inward) put(el.cell, { opacity: 0 });
+      else await fade(el.thumb, 1, 0, 220);
+    };
+
+    // the emoji is dragged to its place, a line shows when it stands level with the words
+    const SPOT = [["0%", "0%", 1], ["140%", "-10%", 0.98]];
+    const spot = (i) => `translate(${SPOT[i][0]}, ${SPOT[i][1]}) scale(${SPOT[i][2]})`;
+    const drag = async (from, to, fresh) => {
+      put(el.guide, { top: to ? "22.5%" : "24.4%" });
+      put(el.grab, { transform: from });
+      if (fresh) move(el.grab, [{ opacity: 0, transform: `${from} scale(0.3)` }, { opacity: 1, transform: from }], 420, 0, POP);
+      fade(el.hand, 0, 1, 200);
+      fade(el.frame, 0, 1, 200, 420);
+      await move(el.hand, [{ transform: "translate(170%, 150%)" }, { transform: "translate(0%, 0%)" }], 520);
+      fade(el.guide, 0, 1, 180, 420);
+      await move(el.grab, [{ transform: from }, { transform: spot(to) }], 760, 60, SWING);
+      fade(el.guide, 1, 0, 380, 160);
+      fade(el.frame, 1, 0, 260, 200);
+      fade(el.hand, 1, 0, 300, 160);
+      move(el.hand, [{ transform: "translate(0%, 0%)" }, { transform: "translate(60%, 90%)" }], 460, 100);
+    };
+    const write = (i, wait = 0) => {
+      put(el.a[i], { opacity: 1 });
+      move(el.a[i], [{ clipPath: "inset(0 0 0 100%)" }, { clipPath: "inset(0 0 0 0%)" }], 520, wait); // Arabic is written from the right
+      fade(el.b[i], 0, 1, 180, wait + 260);
+      return move(el.b[i], [{ transform: "scale(0.55) rotate(-4deg)" }, { transform: "scale(1) rotate(0deg)" }], 620, wait + 260, POP);
+    };
+    const wipe = (i, ms, wait = 0) => {
+      put(el.places[i], { opacity: 1, zIndex: 1 });
+      put(el.places[1 - i], { zIndex: 0 });
+      move(el.places[i], [{ transform: "scale(1.16)" }, { transform: "scale(1)" }], ms * 1.5, wait);
+      return move(el.places[i], [{ clipPath: "inset(0 0 0 100%)" }, { clipPath: "inset(0 0 0 0%)" }], ms, wait, SWING);
+    };
+
+    // the first version, from a plain photo
+    const build = async () => {
+      await zoom(true);
+      // taken apart
+      const off = (node, wait) => move(node, [{ opacity: 1, transform: node.style.transform || "none" }, { opacity: 0, transform: `${node === el.grab ? node.style.transform : ""} scale(0.8)` }], 260, wait, "ease-in");
+      const now = version;
+      off(el.part, 0); off(el.grab, 50); off(el.b[now], 100); off(el.a[now], 150);
+      fade(el.shade, 1, 0, 300, 160);
+      [PART, EMOJI, WORDS, PLACE].forEach((i, n) => lay(i, false, n * 60));
+      if (now) fade(el.side, 1, 0, 300);
+      await fade(el.places[now], 1, 0, 420, 200);
+      put(el.a[now], { transform: "none" });
+      put(el.places[1 - now], { opacity: 0 });
+      el.swaps.forEach((i) => put(i, { opacity: 0 }));
+      el.tiles.forEach((b) => put($("img", b), { visibility: "visible" }));
+      version = 0;
+      await pause(260);
+      // cut out
+      put(el.line, { opacity: 1 }); put(el.spark, { opacity: 1 });
+      move(el.spark, [{ strokeDashoffset: "0.03" }, { strokeDashoffset: "-1" }], 1500, 0, "cubic-bezier(0.5, 0, 0.3, 1)");
+      await move(el.line, [{ strokeDashoffset: "1" }, { strokeDashoffset: "0" }], 1500, 0, "cubic-bezier(0.5, 0, 0.3, 1)");
+      put(el.spark, { opacity: 0 });
+      move(el.man, [{ transform: "scale(1)" }, { transform: "scale(1.035)", offset: 0.35 }, { transform: "scale(1)" }], 800, 0, "ease-in-out");
+      lay(PLACE, true, 260);
+      wipe(0, 800, 120);
+      fade(el.line, 1, 0, 700, 420);
+      await fade(el.shade, 0, 1, 500, 500);
+      // the words, the emoji, the badge
+      lay(WORDS, true, 260);
+      await write(0);
+      lay(EMOJI, true, 900);
+      await drag("translate(420%, 330%) scale(1.3)", 0, true);
+      lay(PART, true, 80);
+      await move(el.part, [{ opacity: 0, transform: "translateY(-170%)" }, { opacity: 1, transform: "translateY(0%)" }], 560, 60, POP);
+      await pause(650);
+      await zoom(false);
+    };
+
+    // the second version: another place and other words, the rest stays
+    const change = async () => {
+      await zoom(true);
+      await pause(120);
+      const away = (node, wait) => move(node, [{ opacity: 1, transform: "scale(1)" }, { opacity: 0, transform: "scale(0.86)" }], 240, wait, "ease-in");
+      away(el.b[0], 0);
+      await away(el.a[0], 60);
+      put(el.a[0], { transform: "none" });
+      touch(PLACE, 200);
+      fade(el.swaps[1], 0, 1, 260, 200);
+      await wipe(1, 800);
+      put(el.places[0], { opacity: 0 });
+      touch(WORDS, 200);
+      put($("img", el.tiles[WORDS]), { visibility: "hidden" });
+      fade(el.swaps[0], 0, 1, 260, 200);
+      await write(1);
+      version = 1;
+      touch(EMOJI, 700);
+      await drag(spot(0), 1, false);
+      await pause(750);
+      fade(el.side, 0, 1, 500, 500);
+      await zoom(false);
+    };
+
+    // the pointer looks behind the layers, and wakes the card up while it rests
+    const lean = (x, y) => { cut.style.setProperty("--px", x.toFixed(3)); cut.style.setProperty("--py", y.toFixed(3)); };
+    const rest = async () => {
+      const from = performance.now();
+      const wait = move(el.dark, [{}, {}], REST);
+      resting = () => { if (performance.now() - from > 900) [...live].forEach((a) => a.finish()); };
+      await wait;
+      resting = null;
+    };
+    const load = (list) => Promise.all(list.map((i) => { if (i.dataset.src) { i.src = i.dataset.src; delete i.dataset.src; } return i.decode(); }));
+
+    const start = async () => {
+      make();
+      const waiting = $$("img[data-src]", cut);
+      try { await load($$("img[src]", cut)); await shot.decode(); } catch (e) { cut.remove(); return; }
+      size();
+      box.classList.add("is-live");
+      new ResizeObserver(size).observe(box);
+      new IntersectionObserver(([e]) => {
+        onScreen = e.isIntersecting;
+        live.forEach((a) => (onScreen ? a.play() : a.pause()));
+      }, { threshold: 0.45 }).observe(box);
+      if (finePointer) {
+        box.addEventListener("pointermove", (e) => {
+          if (resting) resting();
+          if (!open) return;
+          const r = box.getBoundingClientRect();
+          lean(((e.clientX - r.left) / r.width) * 2 - 1, ((e.clientY - r.top) / r.height) * 2 - 1);
+        });
+        box.addEventListener("pointerleave", () => lean(0, 0));
+      }
+      await pause(500); // the card itself fades in first
+      await build();
+      let two = true;
+      try { await load(waiting); } catch (e) { two = false; }
+      for (;;) {
+        await rest();
+        await (two && !version ? change() : build());
+      }
+    };
+    const near = new IntersectionObserver(([e]) => { if (e.isIntersecting) { near.disconnect(); start(); } }, { rootMargin: "500px 0px" });
+    near.observe(box);
+  });
+
   later(smoothScroll);
   later(onScroll);
   onScroll();
