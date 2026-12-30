@@ -7,7 +7,9 @@
   const $$ = (s, c = document) => [...c.querySelectorAll(s)];
   const body = document.body;
   const escapeHtml = (s) => s.replace(/[&<>]/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[m]));
-  const glyphs = "!<>-_\\/[]{}=+*^?#01ABCDEF";
+  // slim signs stand in for slim letters, so the noise never runs into its neighbours
+  const slim = "!/\\[]{}1", wide = "<>_=+*^?#01ABCDEF";
+  const noise = (ch) => { const set = /[iltrfj.,'I]/.test(ch) ? slim : wide; return set[(Math.random() * set.length) | 0]; };
   body.classList.add("is-loading");
   if ("scrollRestoration" in history) history.scrollRestoration = "manual";
   window.addEventListener("load", () => { if (!location.hash) window.scrollTo({ top: 0, behavior: "instant" }); });
@@ -282,7 +284,7 @@
         const solved = Math.max(0, p) * final.length;
         letters.forEach(([n, c]) => {
           if (c < solved) { if (n.className) n.className = ""; }
-          else n.dataset.g = glyphs[(Math.random() * glyphs.length) | 0];
+          else n.dataset.g = noise(final[c]);
         });
         requestAnimationFrame(tick);
       };
