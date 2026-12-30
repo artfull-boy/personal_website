@@ -542,6 +542,13 @@ a { color: inherit; text-decoration: none; transition: color 0.45s var(--ease-so
 .proj__body { padding: 28px 32px 34px; }
 .proj__body h3 { font-size: 24px; letter-spacing: -0.02em; margin: 16px 0 10px; }
 .proj__body p { color: var(--muted); margin: 0; }
+.proj--wide { grid-column: 1 / -1; display: grid; grid-template-columns: 1.15fr 1fr; align-items: stretch; }
+.proj--wide .proj__visual { height: auto; min-height: 300px; border-bottom: 0; border-right: 1px solid var(--line); }
+.proj--wide .proj__body { align-self: center; }
+.proj__visual--shot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+.proj__links { display: flex; flex-wrap: wrap; gap: 8px 24px; padding-top: 18px; }
+.proj__links a { color: var(--ice); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.proj__links a:hover { color: var(--text); }
 
 /* ---------- Why me (stacking) ---------- */
 .why { justify-content: flex-start; }
@@ -785,6 +792,8 @@ a { color: inherit; text-decoration: none; transition: color 0.45s var(--ease-so
   .utility__links, .nav__cta, .nav__name { display: none; }
   .radar__list { grid-template-columns: 1fr; }
   .certs, .proj__grid, .edu__grid, .stats__grid, .footer__cols { grid-template-columns: 1fr; }
+  .proj--wide { grid-template-columns: 1fr; }
+  .proj--wide .proj__visual { min-height: 0; aspect-ratio: 16 / 9; border-right: 0; border-bottom: 1px solid var(--line); }
   .stat { border-right: 0; }
   .hero__domains { display: none; }
   .hero__bottom { justify-content: center; }

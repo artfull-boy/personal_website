@@ -9,6 +9,10 @@
 - [Resume (PDF, English)](https://www.iliasrais.com/assets/Ilias_Rais_CV.pdf)
 - [CV (PDF, français)](https://www.iliasrais.com/assets/Ilias_Rais_CV_FR.pdf)
 
+## Projects
+
+- [Framecut](https://www.framecut.art/): a free, open source YouTube thumbnail maker that works in the browser and uploads nothing ([code](https://github.com/artfull-boy/framecut))
+
 ## Profiles
 
 - [LinkedIn](https://www.linkedin.com/in/ilias-rais/)
