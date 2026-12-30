@@ -9,6 +9,11 @@
 - [Resume (PDF, English)](https://www.iliasrais.com/assets/Ilias_Rais_CV.pdf)
 - [CV (PDF, français)](https://www.iliasrais.com/assets/Ilias_Rais_CV_FR.pdf)
 
+## Open source projects
+
+- [Framecut](https://www.framecut.art/): a free, open source YouTube thumbnail maker that works in the browser and uploads nothing ([code](https://github.com/artfull-boy/framecut))
+- [AgentDojo, replicated and extended](https://github.com/artfull-boy/agentdojo): prompt injection attacks on LLM agents, tested on DeepSeek-V3 and on a 3B model fine-tuned to ignore them ([slides, PDF](https://www.iliasrais.com/assets/AgentDojo_Slides.pdf))
+
 ## Profiles
 
 - [LinkedIn](https://www.linkedin.com/in/ilias-rais/)

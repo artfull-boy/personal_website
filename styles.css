@@ -241,7 +241,7 @@ a { color: inherit; text-decoration: none; transition: color 0.45s var(--ease-so
 .menu__list li { overflow: hidden; }
 .menu__list a {
   display: flex; align-items: baseline; gap: 18px;
-  font-size: clamp(34px, 6vw, 72px); font-weight: 700; letter-spacing: -0.04em; line-height: 1.12;
+  font-size: min(clamp(34px, 6vw, 72px), 8.4vh); font-weight: 700; letter-spacing: -0.04em; line-height: 1.12;
   transform: translateY(110%); transition: transform 0.9s var(--ease), color 0.5s var(--ease-soft), padding 0.6s var(--ease);
 }
 .menu__list a span { font: 13px var(--mono); color: var(--ice); letter-spacing: 0; }
@@ -253,6 +253,7 @@ a { color: inherit; text-decoration: none; transition: color 0.45s var(--ease-so
 .menu-open .menu__list li:nth-child(5) a { transition-delay: 0.16s; }
 .menu-open .menu__list li:nth-child(6) a { transition-delay: 0.2s; }
 .menu-open .menu__list li:nth-child(7) a { transition-delay: 0.24s; }
+.menu-open .menu__list li:nth-child(8) a { transition-delay: 0.28s; }
 .menu__side { display: flex; flex-direction: column; gap: 12px; color: var(--muted); }
 .menu__side a:hover { color: var(--text); }
 .menu__mail { color: var(--text); font-size: 18px; }
@@ -542,6 +543,22 @@ a { color: inherit; text-decoration: none; transition: color 0.45s var(--ease-so
 .proj__body { padding: 28px 32px 34px; }
 .proj__body h3 { font-size: 24px; letter-spacing: -0.02em; margin: 16px 0 10px; }
 .proj__body p { color: var(--muted); margin: 0; }
+.open .proj { display: flex; flex-direction: column; }
+.open .proj__visual { height: auto; aspect-ratio: 2 / 1; }
+.open .proj__body { flex: 1; display: flex; flex-direction: column; align-items: flex-start; }
+.open .proj__links { margin-top: auto; }
+.waffles { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(20px, 3vw, 40px); width: 100%; padding: 0 clamp(20px, 3vw, 40px); }
+.waffle { margin: 0; }
+.waffle svg { display: block; width: 100%; height: auto; fill: rgba(159, 195, 230, 0.26); }
+.waffle--safe svg { fill: rgba(93, 255, 176, 0.5); }
+.waffle .hit { fill: var(--alert); }
+.waffle figcaption { margin-top: 14px; font-size: 12px; line-height: 1.5; color: #a9b2bf; }
+.waffle b { color: var(--alert); font-size: 15px; }
+.waffle--safe b { color: var(--ok); }
+.proj__visual--shot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+.proj__links { display: flex; flex-wrap: wrap; gap: 8px 24px; padding-top: 18px; }
+.proj__links a { color: var(--ice); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.proj__links a:hover { color: var(--text); }
 
 /* ---------- Why me (stacking) ---------- */
 .why { justify-content: flex-start; }
@@ -737,6 +754,7 @@ a { color: inherit; text-decoration: none; transition: color 0.45s var(--ease-so
 /* ---------- Short laptop screens: keep each section on one screen ---------- */
 @media (min-width: 1001px) and (max-height: 820px) {
   .snap.section { padding: 84px 0 32px; }
+  .open .proj__visual { aspect-ratio: 5 / 2; }
   .h2 { font-size: clamp(30px, 4vw, 50px); margin-bottom: 18px; }
   .section-head { margin-bottom: 26px; }
   .lead { font-size: 16.5px; }
@@ -785,6 +803,7 @@ a { color: inherit; text-decoration: none; transition: color 0.45s var(--ease-so
   .utility__links, .nav__cta, .nav__name { display: none; }
   .radar__list { grid-template-columns: 1fr; }
   .certs, .proj__grid, .edu__grid, .stats__grid, .footer__cols { grid-template-columns: 1fr; }
+  .open .proj__visual--waffles { aspect-ratio: auto; padding: 26px 0; }
   .stat { border-right: 0; }
   .hero__domains { display: none; }
   .hero__bottom { justify-content: center; }

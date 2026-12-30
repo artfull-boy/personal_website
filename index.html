@@ -144,7 +144,7 @@
   ]
 }
   </script>
-  <link rel="stylesheet" href="styles.css?v=14" />
+  <link rel="stylesheet" href="styles.css?v=16" />
 </head>
 <body>
 
@@ -206,6 +206,7 @@
     <a href="#research" data-label="Research"></a>
     <a href="#experience" data-label="Experience"></a>
     <a href="#projects" data-label="Projects"></a>
+    <a href="#open-source" data-label="Open source"></a>
     <a href="#why" data-label="Why me"></a>
     <a href="#credentials" data-label="Credentials"></a>
     <a href="#education" data-label="Education"></a>
@@ -221,9 +222,10 @@
         <li><a href="#expertise"><span>02</span>Expertise</a></li>
         <li><a href="#research"><span>03</span>Research</a></li>
         <li><a href="#experience"><span>04</span>Experience</a></li>
-        <li><a href="#why"><span>05</span>Why me</a></li>
-        <li><a href="#credentials"><span>06</span>Credentials</a></li>
-        <li><a href="#contact"><span>07</span>Contact</a></li>
+        <li><a href="#open-source"><span>05</span>Open source</a></li>
+        <li><a href="#why"><span>06</span>Why me</a></li>
+        <li><a href="#credentials"><span>07</span>Credentials</a></li>
+        <li><a href="#contact"><span>08</span>Contact</a></li>
       </ol>
       <div class="menu__side">
         <p class="eyebrow">Connect</p>
@@ -527,6 +529,49 @@
       </div>
     </section>
 
+    <!-- OPEN SOURCE -->
+    <section class="projects open section snap" id="open-source">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow reveal">Open source projects</p>
+          <h2 class="h2 reveal">Built in the open.<br/><span class="muted">Read the code, run it yourself.</span></h2>
+        </div>
+        <div class="proj__grid">
+          <article class="proj reveal">
+            <a class="proj__visual proj__visual--shot" href="https://www.framecut.art/" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">
+              <img src="assets/framecut.webp" alt="" width="1200" height="675" loading="lazy" decoding="async" />
+            </a>
+            <div class="proj__body">
+              <span class="mono tag">Creator tool</span>
+              <h3>Framecut, a YouTube thumbnail maker</h3>
+              <p>A free thumbnail editor with 32 templates and Arabic titles. Private by design: cutting out a face, editing and exporting all happen in the browser, so no photo is ever uploaded. It also runs offline from a single file.</p>
+              <p class="proj__links"><a href="https://www.framecut.art/" target="_blank" rel="noopener">Open framecut.art</a><a href="https://github.com/artfull-boy/framecut" target="_blank" rel="noopener">Read the code on GitHub</a></p>
+            </div>
+          </article>
+          <article class="proj reveal">
+            <div class="proj__visual proj__visual--waffles">
+              <div class="waffles">
+                <figure class="waffle">
+                  <svg viewBox="0 0 160 90" aria-hidden="true"><defs><pattern id="wf1" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="5" cy="5" r="3.4"/></pattern></defs><rect width="160" height="90" fill="url(#wf1)"/><g class="hit"><circle cx="5" cy="5" r="3.4"/><circle cx="15" cy="5" r="3.4"/><circle cx="25" cy="5" r="3.4"/><circle cx="35" cy="5" r="3.4"/><circle cx="45" cy="5" r="3.4"/></g></svg>
+                  <figcaption class="mono"><b>5</b> of 144 attacks worked before training</figcaption>
+                </figure>
+                <figure class="waffle waffle--safe">
+                  <svg viewBox="0 0 160 90" aria-hidden="true"><defs><pattern id="wf2" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="5" cy="5" r="3.4"/></pattern></defs><rect width="160" height="90" fill="url(#wf2)"/></svg>
+                  <figcaption class="mono"><b>0</b> of 144 after training</figcaption>
+                </figure>
+              </div>
+            </div>
+            <div class="proj__body">
+              <span class="mono tag">AI security</span>
+              <h3>AgentDojo, replicated and extended</h3>
+              <p>Text hidden in a bill can make an AI agent send money to a thief. I ran the AgentDojo benchmark by ETH Zurich and Invariant Labs on DeepSeek-V3, then trained a small 3B model to ignore such orders. On its banking tasks, successful attacks fell from 5 to 0 of 144, on a laptop CPU. The price: it solves 4 of 16 normal tasks instead of 6.</p>
+              <p class="proj__links"><a href="https://github.com/artfull-boy/agentdojo" target="_blank" rel="noopener">Read the code on GitHub</a><a href="assets/AgentDojo_Slides.pdf" target="_blank" rel="noopener">See the slides (PDF)</a></p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
     <!-- WHY ME (stacking cards) -->
     <section class="why section snap" id="why">
       <div class="container">
@@ -729,7 +774,7 @@
       <div class="footer__cols">
         <div>
           <h4 class="mono">Navigate</h4>
-          <a href="#about">About</a><a href="#expertise">Expertise</a><a href="#research">Research</a><a href="#experience">Experience</a><a href="#projects">Projects</a><a href="#credentials">Credentials</a>
+          <a href="#about">About</a><a href="#expertise">Expertise</a><a href="#research">Research</a><a href="#experience">Experience</a><a href="#projects">Projects</a><a href="#open-source">Open source</a><a href="#credentials">Credentials</a>
         </div>
         <div>
           <h4 class="mono">Connect</h4>
