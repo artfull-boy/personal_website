@@ -6,11 +6,32 @@
   const $ = (s, c = document) => c.querySelector(s);
   const $$ = (s, c = document) => [...c.querySelectorAll(s)];
   const body = document.body;
+  const escapeHtml = (s) => s.replace(/[&<>]/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[m]));
+  const glyphs = "!<>-_\\/[]{}=+*^?#01ABCDEF";
   body.classList.add("is-loading");
   if ("scrollRestoration" in history) history.scrollRestoration = "manual";
-  const toTop = () => window.scrollTo({ top: 0, behavior: "instant" });
-  toTop();
-  window.addEventListener("load", () => { if (!location.hash) toTop(); });
+  window.addEventListener("load", () => { if (!location.hash) window.scrollTo({ top: 0, behavior: "instant" }); });
+
+  /* ---------- Start in small steps ----------
+     Only what the first screen needs runs right away. Every other part waits in this list and
+     gets its own short turn after the first paint, so the page answers from the first moment. */
+  const parts = [];
+  const later = (fn) => parts.push(fn);
+  const runParts = () => { while (parts.length) parts.shift()(); };
+  const startParts = () => {
+    const turn = () => { if (!parts.length) return; parts.shift()(); setTimeout(turn, 0); };
+    requestAnimationFrame(() => setTimeout(turn, 0));
+    setTimeout(turn, 400); // a hidden tab has no animation frames
+  };
+
+  /* Moving decoration rests while its section is off the screen. */
+  later(() => {
+    const rest = new IntersectionObserver(
+      (entries) => entries.forEach((e) => e.target.classList.toggle("asleep", !e.isIntersecting)),
+      { rootMargin: "120px 0px" }
+    );
+    $$(".utility, main > section, .footer").forEach((el) => rest.observe(el));
+  });
 
   /* ---------- Language switch: the other language spreads across the page as a wave ----------
      Both pages share the same markup, so instead of loading a new page we fetch the other
@@ -48,6 +69,7 @@
     if (!link) return;
     const url = link.href;
     swapping = true;
+    runParts();
     let doc;
     try { doc = await getDoc(url); } catch (e) { location.href = url; return; }
     const els = [...doc.body.querySelectorAll("*")];
@@ -234,14 +256,13 @@
         log.innerHTML += (i ? "\n" : "") + bootLines[i];
         i++;
         bar.style.width = (i / bootLines.length) * 100 + "%";
-        setTimeout(step, i === 1 ? 260 : 170);
-      } else setTimeout(finishBoot, 380);
+        setTimeout(step, i === 1 ? 110 : 75);
+      } else setTimeout(finishBoot, 180);
     };
-    setTimeout(step, 200);
+    setTimeout(step, 40);
   }
 
   /* ---------- Decrypt / scramble headline ---------- */
-  const glyphs = "!<>-_\\/[]{}=+*^?#01ABCDEF";
   function startDecrypt() {
     if (reduced) return;
     $$(".decrypt").forEach((el, idx) => {
@@ -249,23 +270,25 @@
       const delay = idx * 180;          // ms before this line starts resolving
       const dur = final.length * 38;    // ms to fully resolve
       const t0 = performance.now();
+      // the real letters hold their place from the start, the noise is only painted over them,
+      // so the headline never changes its width while it resolves
+      el.innerHTML = [...final].map((ch) => (ch === " " ? " " : `<span class="glitch">${escapeHtml(ch)}</span>`)).join("");
+      const letters = [];
+      let at = 0;
+      [...el.childNodes].forEach((n) => { if (n.nodeType === 1) letters.push([n, at]); at += n.textContent.length; });
       const tick = (now) => {
         const p = (now - t0 - delay) / dur;
         if (p >= 1) { el.textContent = final; return; }
         const solved = Math.max(0, p) * final.length;
-        let out = "";
-        for (let c = 0; c < final.length; c++) {
-          const ch = final[c];
-          if (ch === " " || c < solved) out += escapeHtml(ch);
-          else out += `<span class="glitch">${glyphs[(Math.random() * glyphs.length) | 0]}</span>`;
-        }
-        el.innerHTML = out;
+        letters.forEach(([n, c]) => {
+          if (c < solved) { if (n.className) n.className = ""; }
+          else n.dataset.g = glyphs[(Math.random() * glyphs.length) | 0];
+        });
         requestAnimationFrame(tick);
       };
       requestAnimationFrame(tick);
     });
   }
-  const escapeHtml = (s) => s.replace(/[&<>]/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[m]));
 
   /* ---------- Counters ---------- */
   function countUp(el) {
@@ -330,61 +353,62 @@
     ticking = true;
     requestAnimationFrame(() => {
       ticking = false;
-      nav.classList.toggle("scrolled", window.scrollY > 40);
-      updateExpProgress();
-      updateStacks();
-      updateHeroParallax();
-      updateClaim();
+      // measure everything first and change things after, so the browser lays the page out only once
+      const y = window.scrollY;
+      const vh = window.innerHeight;
+      const writes = [updateExpProgress(vh), updateStacks(vh), updateHeroParallax(y, vh), updateClaim(vh)];
+      nav.classList.toggle("scrolled", y > 40);
+      writes.forEach((w) => w && w());
     });
   };
   window.addEventListener("scroll", onScroll, { passive: true });
-  window.addEventListener("resize", onScroll);
+  window.addEventListener("resize", () => { stacks.forEach((s) => { s.tops = null; }); onScroll(); });
 
   /* ---------- Stacking cards: earlier cards shrink & dim behind the next ---------- */
-  const stacks = $$(".stack").map((s) => {
-    const cards = $$(":scope > .stack-card", s);
+  const stacks = $$(".stack").map((box) => {
+    const cards = $$(":scope > .stack-card", box);
     cards.forEach((c, i) => c.style.setProperty("--i", i));
-    return cards;
+    return { box, cards, tops: null, shown: [] };
   });
-  function updateStacks() {
-    if (reduced) return;
-    const vh = window.innerHeight;
-    stacks.forEach((cards) => {
-      const sticky = getComputedStyle(cards[0]).position === "sticky";
+  function updateStacks(vh) {
+    if (reduced) return null;
+    const todo = [];
+    stacks.forEach((s) => {
+      const b = s.box.getBoundingClientRect();
+      if (s.tops && (b.bottom < -vh || b.top > vh * 2)) return;
+      if (!s.tops) {
+        const sticky = getComputedStyle(s.cards[0]).position === "sticky";
+        s.tops = s.cards.map((c) => (sticky ? parseFloat(getComputedStyle(c).top) || 0 : null));
+      }
       // how far each card has travelled from the bottom of the screen to its sticky slot (0..1)
-      const cover = cards.map((c) => {
-        if (!sticky) return 0;
-        const top = parseFloat(getComputedStyle(c).top) || 0;
-        const r = c.getBoundingClientRect();
-        return Math.min(Math.max((vh - r.top) / (vh - top), 0), 1);
+      const cover = s.cards.map((c, i) => {
+        if (s.tops[i] === null) return 0;
+        return Math.min(Math.max((vh - c.getBoundingClientRect().top) / (vh - s.tops[i]), 0), 1);
       });
-      cards.forEach((c, i) => {
+      s.cards.forEach((c, i) => {
         let depth = 0;
-        for (let j = i + 1; j < cards.length; j++) depth += cover[j];
-        if (!sticky || depth === 0) {
-          c.style.transform = "";
-          c.style.filter = "";
-          return;
-        }
-        const scale = Math.max(1 - depth * 0.05, 0.82);
-        const bright = Math.max(1 - depth * 0.28, 0.35);
-        c.style.transform = `scale(${scale})`;
-        c.style.filter = `brightness(${bright})`;
+        for (let j = i + 1; j < cover.length; j++) depth += cover[j];
+        if (s.shown[i] === depth) return;
+        s.shown[i] = depth;
+        todo.push([c, depth]);
       });
+    });
+    return () => todo.forEach(([c, depth]) => {
+      c.style.transform = depth ? `scale(${Math.max(1 - depth * 0.05, 0.82)})` : "";
+      c.style.filter = depth ? `brightness(${Math.max(1 - depth * 0.28, 0.35)})` : "";
     });
   }
 
   /* ---------- Hero parallax on scroll ---------- */
   const heroContent = $("#heroContent");
   const horizon = $(".hero__horizon");
-  function updateHeroParallax() {
-    if (reduced) return;
-    const y = window.scrollY;
-    const vh = window.innerHeight;
-    if (y > vh * 1.2) return;
-    heroContent.style.transform = `translateY(${y * 0.35}px) scale(${1 - y / vh * 0.06})`;
-    heroContent.style.opacity = Math.max(1 - y / (vh * 0.7), 0);
-    horizon.style.transform = `translateX(-50%) translateY(${y * -0.15}px)`;
+  function updateHeroParallax(y, vh) {
+    if (reduced || y > vh * 1.2) return null;
+    return () => {
+      heroContent.style.transform = `translateY(${y * 0.35}px) scale(${1 - y / vh * 0.06})`;
+      heroContent.style.opacity = Math.max(1 - y / (vh * 0.7), 0);
+      horizon.style.transform = `translateX(-50%) translateY(${y * -0.15}px)`;
+    };
   }
 
   /* ---------- Theme: dark or light, gliding between the two ---------- */
@@ -432,12 +456,14 @@
   /* ---------- Experience progress ---------- */
   const tl = $("#timeline");
   const expBar = $("#expProgress");
-  function updateExpProgress() {
-    if (!tl || !expBar) return;
+  let expP = -1;
+  function updateExpProgress(vh) {
+    if (!tl || !expBar) return null;
     const r = tl.getBoundingClientRect();
-    const vh = window.innerHeight;
     const p = Math.min(Math.max((vh * 0.6 - r.top) / r.height, 0), 1);
-    expBar.style.height = p * 100 + "%";
+    if (p === expP) return null;
+    expP = p;
+    return () => { expBar.style.transform = `scaleY(${p})`; };
   }
 
   /* ---------- Footer clock ---------- */
@@ -531,8 +557,9 @@
   let claimChars = [];
   let claimP = -1;
   let lastGlyphTick = 0;
+  const sigText = new Map();
 
-  if (claim) {
+  if (claim) later(() => {
     // split the quote into words (kept unbroken) and characters
     const splitClaim = (text) => {
       claimQuote.setAttribute("aria-label", text);
@@ -546,6 +573,7 @@
     document.addEventListener("langchange", (e) => {
       const q = e.detail.doc.getElementById("claimQuote");
       if (q) splitClaim(q.textContent.trim());
+      sigText.clear();
       if (claimP >= 0) renderClaim(claimP, true);
     });
 
@@ -558,17 +586,17 @@
       rows += `<div>${line}</div>`;
     }
     hash.innerHTML = rows;
-  }
+    onScroll();
+  });
 
-  function updateClaim() {
-    if (!claim) return;
+  function updateClaim(vh) {
+    if (!claim || !claimChars.length) return null;
     const r = claim.getBoundingClientRect();
-    const vh = window.innerHeight;
     const travel = r.height - vh;
-    if (r.bottom < -50 || r.top > vh + 50) return;
+    if (r.bottom < -50 || r.top > vh + 50) return null;
     const p = reduced || travel <= 0 ? 1 : Math.min(Math.max(-r.top / travel, 0), 1);
     claimP = p;
-    renderClaim(p, true);
+    return () => renderClaim(p, true);
   }
 
   function renderClaim(p, structural) {
@@ -591,7 +619,8 @@
       const pending = !ok && p >= at - 0.08;
       s.classList.toggle("ok", ok);
       s.classList.toggle("pending", pending);
-      state.innerHTML = ok ? state.dataset.ok : pending ? state.dataset.pending : state.dataset.wait;
+      const text = ok ? state.dataset.ok : pending ? state.dataset.pending : state.dataset.wait;
+      if (sigText.get(state) !== text) { sigText.set(state, text); state.innerHTML = text; }
     });
 
     // 3) progress + verdict
@@ -606,17 +635,22 @@
   }
 
   // keep the still-encrypted characters flickering while the section is on screen
-  if (claim && !reduced) {
+  if (claim && !reduced) later(() => {
+    let onScreen = false;
     const flicker = (t) => {
+      if (!onScreen) return;
       if (claimP >= 0 && claimP < 0.48 && t - lastGlyphTick > 70) {
         lastGlyphTick = t;
-        const r = claim.getBoundingClientRect();
-        if (r.top < window.innerHeight && r.bottom > 0) renderClaim(claimP, false);
+        renderClaim(claimP, false);
       }
       requestAnimationFrame(flicker);
     };
-    requestAnimationFrame(flicker);
-  }
+    new IntersectionObserver(([e]) => {
+      const was = onScreen;
+      onScreen = e.isIntersecting;
+      if (onScreen && !was) requestAnimationFrame(flicker);
+    }).observe(claim);
+  });
 
   /* ---------- Section dots: highlight the section in focus ---------- */
   const dotLinks = $$("#dots a");
@@ -636,6 +670,7 @@
   /* =========================================================
      HERO CANVAS · network topology with travelling packets
      ========================================================= */
+  later(() => {
   const canvas = $("#netCanvas");
   const ctx = canvas.getContext("2d");
   let W, H, dpr, nodes = [], packets = [];
@@ -660,6 +695,8 @@
     packets = [];
   }
   const LINK = 140;
+  const SHADES = 20;
+  const shades = Array.from({ length: SHADES }, () => []);
 
   function spawnPacket() {
     const a = nodes[(Math.random() * nodes.length) | 0];
@@ -683,21 +720,28 @@
       const md = Math.hypot(dx, dy);
       if (md < 180) { n.x -= dx * 0.004; n.y -= dy * 0.004; }
     }
-    // links
+    // links: sorted into a few strengths, so each strength is one drawing call instead of hundreds
+    for (const s of shades) s.length = 0;
     for (let i = 0; i < nodes.length; i++) {
       const a = nodes[i];
       for (let j = i + 1; j < nodes.length; j++) {
         const b = nodes[j];
-        const d = Math.hypot(a.x - b.x, a.y - b.y);
-        if (d < LINK) {
-          const fade = 1 - d / LINK;
-          const yFade = Math.max(0, 1 - ((a.y + b.y) / 2) / (H * 0.95));
-          ctx.strokeStyle = `rgba(${ink.line},${0.16 * fade * (0.4 + yFade) * ink.k})`;
-          ctx.lineWidth = 1;
-          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-        }
+        const lx = a.x - b.x, ly = a.y - b.y;
+        const d2 = lx * lx + ly * ly;
+        if (d2 >= LINK * LINK) continue;
+        const yFade = Math.max(0, 1 - ((a.y + b.y) / 2) / (H * 0.95));
+        const strength = (1 - Math.sqrt(d2) / LINK) * (0.4 + yFade) / 1.4;
+        shades[Math.min(SHADES - 1, (strength * SHADES) | 0)].push(a, b);
       }
     }
+    ctx.lineWidth = 1;
+    shades.forEach((s, k) => {
+      if (!s.length) return;
+      ctx.strokeStyle = `rgba(${ink.line},${0.16 * 1.4 * ((k + 0.5) / SHADES) * ink.k})`;
+      ctx.beginPath();
+      for (let i = 0; i < s.length; i += 2) { ctx.moveTo(s[i].x, s[i].y); ctx.lineTo(s[i + 1].x, s[i + 1].y); }
+      ctx.stroke();
+    });
     // mouse links
     for (const n of nodes) {
       const d = Math.hypot(mouse.x - n.x, mouse.y - n.y);
@@ -750,10 +794,12 @@
   } else {
     draw(); cancelAnimationFrame(raf);
   }
+  });
 
   /* =========================================================
      ICS LAB · live attack / detection simulation
      ========================================================= */
+  later(() => {
   const svg = $("#labSvg");
   const pktLayer = $("#packets");
   const labLog = $("#labLog");
@@ -866,12 +912,13 @@
       logLine("ALERT › T0836 detected · 14s · layer mismatch", "g");
     }
   }
+  });
 
   /* =========================================================
      EXPERTISE RADAR · sweeping beam, one sector per domain
      ========================================================= */
   const radar = $("#radar");
-  if (radar) {
+  if (radar) later(() => {
     const NSR = "http://www.w3.org/2000/svg";
     const items = $$(".radar__item");
     const n = items.length;
@@ -941,14 +988,18 @@
     };
     // the panel keeps the height of its longest domain, so switching never shifts the section
     const fitDetail = () => {
-      const probe = detail.cloneNode(false);
-      probe.id = "";
-      probe.className = "radar__detail";
-      Object.assign(probe.style, { position: "absolute", visibility: "hidden", pointerEvents: "none", minHeight: "0", width: detail.offsetWidth + "px", left: "0", top: "0", transition: "none" });
-      detail.parentElement.appendChild(probe);
-      let h = 0;
-      items.forEach((_, i) => { probe.innerHTML = detailHtml(i); h = Math.max(h, probe.offsetHeight); });
-      detail.parentElement.removeChild(probe);
+      const width = detail.offsetWidth + "px";
+      const probes = items.map((_, i) => {
+        const probe = detail.cloneNode(false);
+        probe.id = "";
+        probe.className = "radar__detail";
+        Object.assign(probe.style, { position: "absolute", visibility: "hidden", pointerEvents: "none", minHeight: "0", width, left: "0", top: "0", transition: "none" });
+        probe.innerHTML = detailHtml(i);
+        return probe;
+      });
+      detail.parentElement.append(...probes);
+      const h = Math.max(...probes.map((p) => p.offsetHeight));
+      probes.forEach((p) => p.remove());
       detail.style.minHeight = h ? Math.ceil(h) + "px" : "";
     };
     let fitRaf = 0;
@@ -1024,7 +1075,7 @@
         else if (!e.isIntersecting) running = false;
       }).observe(radar);
     }
-  }
+  });
 
   /* =========================================================
      SMOOTH SECTION SCROLLING (desktop, mouse/trackpad)
@@ -1032,7 +1083,7 @@
      Tall sections (experience, why me, claim) scroll freely
      inside with inertia, then hand over to the next section.
      ========================================================= */
-  (() => {
+  const smoothScroll = () => {
     const mq = window.matchMedia("(min-width: 1001px) and (hover: hover) and (pointer: fine)");
     if (reduced || !mq.matches) return;
     const root = document.documentElement;
@@ -1077,7 +1128,13 @@
       const dist = Math.abs(y - current);
       tween = { from: current, to: y, t0: performance.now(), dur: dur || Math.min(Math.max(700 + dist * 0.25, 900), 1500) };
       target = y;
+      wake();
     }
+
+    // the loop only runs while the page is gliding
+    let gliding = false;
+    const wake = () => { if (!gliding) { gliding = true; requestAnimationFrame(loop); } };
+    window.addEventListener("scroll", () => { if (!gliding) current = target = written = window.scrollY; }, { passive: true });
 
     const loop = (now) => {
       // the visitor dragged the scrollbar or used find-in-page: follow them
@@ -1097,9 +1154,9 @@
         window.scrollTo(0, current);
         written = window.scrollY;
       }
-      requestAnimationFrame(loop);
+      if (tween || current !== target) requestAnimationFrame(loop);
+      else gliding = false;
     };
-    requestAnimationFrame(loop);
 
     function indexAt(y) {
       return sections.findIndex((s) => y >= s.start - 3 && y <= s.end + 3);
@@ -1121,6 +1178,7 @@
       if (tall && ((dir > 0 && y < s.end - 1) || (dir < 0 && y > s.start + 1))) {
         if (tween) return;
         target = Math.round(dir > 0 ? Math.min(y + amount, s.end) : Math.max(y - amount, s.start));
+        wake();
         if (fromWheel && (target === s.end || target === s.start)) edgeLock = true;
         return;
       }
@@ -1179,10 +1237,10 @@
       measure();
       goTo(el ? el.getBoundingClientRect().top + window.scrollY : 0);
     });
-  })();
+  };
 
   /* ---------- Portrait: identity scan (ASCII face, scan line, face lock) ---------- */
-  (() => {
+  later(() => {
     const box = $("#portrait");
     const img = box && $("img", box);
     const cv = box && $(".portrait__fx", box);
@@ -1375,12 +1433,163 @@
       raf = requestAnimationFrame(frame);
     };
 
-    img.loading = "eager";
+    // fetch the picture once the first screen is done, well before anyone scrolls to it
+    const fetchImg = () => { img.loading = "eager"; };
+    if (document.readyState === "complete") fetchImg(); else window.addEventListener("load", fetchImg);
     const io = new IntersectionObserver((entries) => {
       if (entries.some((e) => e.isIntersecting)) { io.disconnect(); setTimeout(run, 250); }
     }, { threshold: 0.45 });
     io.observe(box);
-  })();
+  });
 
+  /* =========================================================
+     AGENTDOJO DOTS · one dot per attack
+     Left: each attack is tried and five get through.
+     Right: the same start, then training spreads as a wave from
+     the far corner and closes them all. Afterwards a soft wave keeps passing,
+     and the dots grow under the pointer.
+     ========================================================= */
+  if (!reduced) later(() => {
+    const figs = $$(".waffle");
+    if (figs.length !== 2) return;
+    const COLS = 16, ROWS = 9, N = COLS * ROWS, HITS = 5, DOT = 0.34;
+    const clamp = (x) => Math.min(Math.max(x, 0), 1);
+    const outBack = (x) => 1 + 2.2 * Math.pow(x - 1, 3) + 1.2 * Math.pow(x - 1, 2);
+    const mix = (a, b, p) => a.map((v, k) => v + (b[k] - v) * p);
+    const REST = [159, 195, 230, 0.26], TRY = [214, 234, 252, 0.95];
+    const HIT = [255, 93, 108, 1], SAFE = [93, 255, 176, 0.5], FLASH = [206, 255, 230, 1];
+
+    // when each dot is tried on the left, and reached by the training wave on the right
+    const order = Array.from({ length: N }, (_, i) => {
+      const c = i % COLS, r = (i / COLS) | 0;
+      return { c, r, tried: 200 + (i < HITS ? i * 170 : i * 11), wave: Math.hypot(COLS - 1 - c, (ROWS - 1 - r) * 1.15) * 85 };
+    });
+    const TRIED = 200 + N * 11 + 450;                 // the left side is settled
+    const TRAIN = 1000;                               // the right side starts to heal
+    const HEALED = TRAIN + Math.max(...order.map((o) => o.wave)) + 700;
+    const PAUSE = 3400, SWEEP = 1700;                 // the soft wave afterwards
+
+    const views = figs.map((fig, side) => {
+      const svg = $("svg", fig);
+      const cv = document.createElement("canvas");
+      cv.className = "waffle__fx";
+      cv.setAttribute("aria-hidden", "true");
+      svg.after(cv);
+      return { fig, side, cv, ctx: cv.getContext("2d"), num: $("b", fig), said: false, px: null, near: 0, W: 0, cell: 0 };
+    });
+    const box = views[0].fig.parentElement;
+    box.classList.add("is-live");
+
+    const size = () => views.forEach((v) => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      v.W = v.cv.clientWidth;
+      v.cell = v.W / (COLS + 2); // one empty cell all around, so the rings are never cut
+      v.cv.width = Math.round(v.W * dpr);
+      v.cv.height = Math.round(v.cell * (ROWS + 2) * dpr);
+      v.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    });
+    const pop = (v) => {
+      if (v.said) return;
+      v.said = true;
+      v.num.animate([{ transform: "scale(1)" }, { transform: "scale(1.7)", offset: 0.3 }, { transform: "scale(1)" }], { duration: 700, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+    };
+
+    function paint(v, t) {
+      const { ctx, cell } = v;
+      ctx.clearRect(0, 0, v.W, cell * (ROWS + 2));
+      const settled = Math.max(TRIED, HEALED);
+      const sweepT = t > settled ? ((t - settled) % (PAUSE + SWEEP)) - PAUSE : -1;
+      const front = sweepT > 0 ? (sweepT / SWEEP) * (COLS + ROWS + 8) - 4 : -99;
+      for (let i = 0; i < N; i++) {
+        const o = order[i];
+        const x = (o.c + 1.5) * cell, y = (o.r + 1.5) * cell;
+        const weak = i < HITS;
+        let col, s = 1, ring = -1, ringCol = HIT;
+        if (v.side === 0) {
+          const p = (t - o.tried) / 420;
+          if (p <= 0) { col = [...REST.slice(0, 3), 0.1]; s = 0.6; }
+          else {
+            col = mix(TRY, weak ? HIT : REST, clamp(p * 1.3));
+            s = 0.6 + 0.4 * outBack(clamp(p)) + 0.35 * (1 - clamp(p));
+            if (weak) ring = (t - o.tried) / 900;
+          }
+        } else {
+          const p = (t - TRAIN - o.wave) / 520;
+          const appear = clamp((t - (o.c + o.r) * 22) / 400);
+          const start = weak ? HIT : REST;
+          if (p <= 0) { col = [...start.slice(0, 3), start[3] * appear]; s = 0.6 + 0.4 * appear; }
+          else {
+            col = p < 0.35 ? mix(start, FLASH, p / 0.35) : mix(FLASH, SAFE, clamp((p - 0.35) / 0.65));
+            s = 1 + 0.45 * Math.sin(Math.PI * clamp(p));
+            if (weak) { ring = p * 0.6; ringCol = SAFE; }
+          }
+        }
+        // the soft wave: a gleam on every dot, a pulse on the attacks that got through
+        const g = Math.max(0, 1 - Math.abs(o.c + o.r - front) / 3.2);
+        if (g > 0) {
+          const red = weak && v.side === 0;
+          col = mix(col, red ? [255, 150, 160, 1] : v.side ? FLASH : TRY, g * (red ? 0.6 : v.side ? 0.7 : 0.4));
+          s += g * (red ? 0.4 : 0.16);
+        }
+        if (sweepT > 0 && weak && v.side === 0) ring = Math.max(ring > 1 ? -1 : ring, (sweepT - (o.c + 4) * 60) / 900);
+        // the pointer works like a lens
+        if (v.near > 0.01 && v.px) {
+          const d = Math.hypot(v.px.x - x, v.px.y - y) / cell;
+          const l = Math.max(0, 1 - d / 3.4) * v.near;
+          s += l * l * 0.42;
+          col = [col[0], col[1], col[2], Math.min(1, col[3] + l * 0.45)];
+        }
+        ctx.fillStyle = `rgba(${col[0] | 0},${col[1] | 0},${col[2] | 0},${col[3].toFixed(3)})`;
+        ctx.beginPath(); ctx.arc(x, y, Math.max(0, cell * DOT * s), 0, 6.2832); ctx.fill();
+        if (ring > 0 && ring < 1) {
+          ctx.strokeStyle = `rgba(${ringCol[0]},${ringCol[1]},${ringCol[2]},${(0.7 * (1 - ring)).toFixed(3)})`;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.arc(x, y, cell * (DOT + ring * 0.75), 0, 6.2832); ctx.stroke();
+        }
+      }
+      // the number answers when its last red dot is decided
+      if (t > (v.side ? HEALED - 500 : order[HITS - 1].tried)) pop(v);
+      return sweepT > 0 || t < settled;
+    }
+
+    let raf = 0, timer = 0, t0 = -1, onScreen = false;
+    const settledAt = Math.max(TRIED, HEALED);
+    const frame = (now) => {
+      raf = 0;
+      if (!onScreen) return;
+      if (t0 < 0) t0 = now + 350; // the card itself fades in first
+      const t = Math.max(0, now - t0);
+      let busy = false;
+      views.forEach((v) => {
+        const goal = v.px && v.px.in ? 1 : 0;
+        v.near += (goal - v.near) * 0.16;
+        if (Math.abs(goal - v.near) > 0.01 || goal) busy = true;
+        busy = paint(v, t) || busy;
+      });
+      if (busy) wake();
+      else {
+        // nothing moves until the next soft wave: sleep instead of drawing the same picture
+        clearTimeout(timer);
+        timer = setTimeout(wake, PAUSE - ((t - settledAt) % (PAUSE + SWEEP)) + 20);
+      }
+    };
+    const wake = () => { if (!raf && onScreen) raf = requestAnimationFrame(frame); };
+
+    size();
+    views.forEach((v) => paint(v, 0));
+    new ResizeObserver(() => { size(); if (t0 < 0) views.forEach((v) => paint(v, 0)); wake(); }).observe(box);
+    new IntersectionObserver(([e]) => {
+      onScreen = e.isIntersecting;
+      if (onScreen) wake(); else clearTimeout(timer);
+    }, { threshold: 0.45 }).observe(box);
+    if (finePointer) views.forEach((v) => {
+      v.cv.addEventListener("pointermove", (e) => { const r = v.cv.getBoundingClientRect(); const k = v.W / r.width; v.px = { x: (e.clientX - r.left) * k, y: (e.clientY - r.top) * k, in: true }; wake(); });
+      v.cv.addEventListener("pointerleave", () => { if (v.px) v.px.in = false; wake(); });
+    });
+  });
+
+  later(smoothScroll);
+  later(onScroll);
   onScroll();
+  startParts();
 })();

@@ -39,8 +39,9 @@
   <meta name="twitter:image:alt" content="Engineer by training, cybersecurity by passion. Ilias Rais." />
 
   <meta name="theme-color" content="#07080a" />
-  <script>try{if(localStorage.getItem("theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}</script>
-  <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <script>try{if(localStorage.getItem("theme")==="light")document.documentElement.dataset.theme="light";if(sessionStorage.getItem("booted")==="1")document.documentElement.classList.add("booted")}catch(e){}</script>
+  <link rel="preload" href="assets/fonts/inter-latin-v2.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="assets/fonts/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
@@ -144,7 +145,8 @@
   ]
 }
   </script>
-  <link rel="stylesheet" href="styles.css?v=16" />
+  <link rel="stylesheet" href="styles.css?v=17" />
+  <script defer src="script.js?v=15"></script>
 </head>
 <body>
 
@@ -199,19 +201,19 @@
 
   <!-- SECTION DOTS -->
   <nav class="dots" id="dots" aria-label="Sections">
-    <a href="#top" data-label="Home"></a>
-    <a href="#about" data-label="About"></a>
-    <a href="#numbers" data-label="Numbers"></a>
-    <a href="#expertise" data-label="Expertise"></a>
-    <a href="#research" data-label="Research"></a>
-    <a href="#experience" data-label="Experience"></a>
-    <a href="#projects" data-label="Projects"></a>
-    <a href="#open-source" data-label="Open source"></a>
-    <a href="#why" data-label="Why me"></a>
-    <a href="#credentials" data-label="Credentials"></a>
-    <a href="#education" data-label="Education"></a>
-    <a href="#faq" data-label="FAQ"></a>
-    <a href="#contact" data-label="Contact"></a>
+    <a href="#top" data-label="Home" aria-label="Home"></a>
+    <a href="#about" data-label="About" aria-label="About"></a>
+    <a href="#numbers" data-label="Numbers" aria-label="Numbers"></a>
+    <a href="#expertise" data-label="Expertise" aria-label="Expertise"></a>
+    <a href="#research" data-label="Research" aria-label="Research"></a>
+    <a href="#experience" data-label="Experience" aria-label="Experience"></a>
+    <a href="#projects" data-label="Projects" aria-label="Projects"></a>
+    <a href="#open-source" data-label="Open source" aria-label="Open source"></a>
+    <a href="#why" data-label="Why me" aria-label="Why me"></a>
+    <a href="#credentials" data-label="Credentials" aria-label="Credentials"></a>
+    <a href="#education" data-label="Education" aria-label="Education"></a>
+    <a href="#faq" data-label="FAQ" aria-label="FAQ"></a>
+    <a href="#contact" data-label="Contact" aria-label="Contact"></a>
   </nav>
 
   <!-- OVERLAY MENU -->
@@ -539,7 +541,7 @@
         <div class="proj__grid">
           <article class="proj reveal">
             <a class="proj__visual proj__visual--shot" href="https://www.framecut.art/" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">
-              <img src="assets/framecut.webp" alt="" width="1200" height="675" loading="lazy" decoding="async" />
+              <img src="assets/framecut.webp" srcset="assets/framecut-640.webp 640w, assets/framecut.webp 1200w" sizes="(max-width: 700px) calc(100vw - 48px), 590px" alt="" width="1200" height="675" loading="lazy" decoding="async" />
             </a>
             <div class="proj__body">
               <span class="mono tag">Creator tool</span>
@@ -797,7 +799,6 @@
     </div>
   </footer>
 
-  <script src="script.js?v=14"></script>
   <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
   <script defer src="/_vercel/insights/script.js"></script>
 </body>
